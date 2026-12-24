@@ -1,157 +1,466 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101c2b">
-<title>NEFT CONNECT</title>
+<meta name="theme-color" content="#0b1118">
+<title>NT CONNECT</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* { box-sizing:border-box; }
+:root {
+  --bg-base: #0b1118;
+  --bg-elev: #111a24;
+  --bg-card: #15202c;
+  --bg-card-hover: #1a2837;
+  --bg-input: #0d141d;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(245, 158, 11, 0.35);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent-amber: #f59e0b;
+  --accent-amber-soft: rgba(245, 158, 11, 0.14);
+  --accent-steel: #38bdf8;
+  --accent-steel-soft: rgba(56, 189, 248, 0.14);
+  --danger: #f87171;
+  --ok: #34d399;
+}
+
+* { box-sizing: border-box; }
 
 body {
-  margin:0;
-  background:#101c2b;
-  color:#fff;
-  font-family:Arial,sans-serif;
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgba(245, 158, 11, 0.12), transparent 60%),
+    radial-gradient(700px 380px at 10% 0%, rgba(56, 189, 248, 0.08), transparent 55%),
+    var(--bg-base);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
 }
 
 header {
-  padding:22px 18px;
-  background:#17283c;
-  border-bottom:1px solid #293d52;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 16px 18px;
+  background: rgba(13, 20, 29, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.05));
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  color: var(--accent-amber);
+  flex-shrink: 0;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.12);
 }
 
 .logo {
-  font-size:23px;
-  font-weight:bold;
-  color:#64b5ff;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+  line-height: 1.1;
+}
+
+.logo span {
+  color: var(--accent-amber);
 }
 
 .sub {
-  color:#91a5ba;
-  font-size:12px;
-  margin-top:5px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+
+.badge {
+  background: var(--accent-amber-soft);
+  border: 1px solid var(--border-strong);
+  color: #fbbf24;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 6px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 main {
-  padding:18px;
-  padding-bottom:95px;
-  max-width:600px;
-  margin:auto;
+  padding: 18px 16px 104px;
+  max-width: 620px;
+  margin: 0 auto;
 }
 
-h2 { font-size:21px; }
+h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 4px 0 6px;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-amber);
+  margin: 22px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 
 .card {
-  background:#1b2d42;
-  border-radius:14px;
-  padding:16px;
-  margin:12px 0;
-  border:1px solid #2b4056;
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%), var(--bg-card);
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin: 10px 0;
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
-.muted { color:#9db0c4; font-size:13px; }
+.card.interactive {
+  cursor: pointer;
+}
+
+.card.interactive:hover,
+.card.interactive:active {
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.card-accent {
+  border-left: 3px solid var(--accent-amber);
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tile-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tile-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-steel-soft);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: var(--accent-steel);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.tile-icon.amber {
+  background: var(--accent-amber-soft);
+  border-color: var(--border-strong);
+  color: var(--accent-amber);
+}
+
+.tile-arrow {
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 4px 0;
+}
 
 .item {
-  padding:15px 0;
-  border-bottom:1px solid #30445a;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
 }
 
-.item:last-child { border:0; }
+.item:first-child { padding-top: 2px; }
+.item:last-child { border: 0; padding-bottom: 2px; }
 
 .tag {
-  color:#6db9ff;
-  font-size:12px;
+  display: inline-block;
+  color: var(--accent-amber);
+  background: var(--accent-amber-soft);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 6px;
+  margin-bottom: 10px;
 }
 
 button {
-  background:#2584e8;
-  color:white;
-  border:0;
-  padding:12px 16px;
-  border-radius:10px;
-  font-size:14px;
-  cursor:pointer;
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #0b1118;
+  font-weight: 700;
+  border: 0;
+  padding: 13px 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
 }
 
-input {
-  width:100%;
-  padding:13px;
-  margin:8px 0;
-  background:#101c2b;
-  border:1px solid #40536a;
-  border-radius:9px;
-  color:white;
+button:hover { filter: brightness(1.06); }
+button:active { transform: scale(0.99); }
+
+button.secondary {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  font-weight: 600;
 }
+
+button.full {
+  width: 100%;
+  margin-top: 8px;
+}
+
+input, select {
+  width: 100%;
+  padding: 13px 14px;
+  margin: 8px 0;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-main);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus, select:focus {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+}
+
+label.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+label.check-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent-amber);
+}
+
+.msg-err { color: var(--danger); font-size: 13px; margin-top: 10px; word-break: break-word; }
+.msg-ok { color: var(--ok); font-size: 13px; margin-top: 10px; word-break: break-word; }
 
 nav {
-  position:fixed;
-  bottom:0;
-  left:0;
-  right:0;
-  background:#17283c;
-  display:flex;
-  justify-content:space-around;
-  padding:12px 2px;
-  border-top:1px solid #34495e;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: rgba(13, 20, 29, 0.92);
+  backdrop-filter: blur(16px);
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
 }
 
 nav button {
-  background:transparent;
-  padding:7px 3px;
-  color:#aabbd0;
-  font-size:11px;
+  background: transparent;
+  padding: 6px 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 10px;
+  min-width: 58px;
 }
 
-nav button.active { color:#62b4ff; }
+nav button:hover { filter: none; color: var(--text-main); }
 
-.page { display:none; }
-.page.active { display:block; }
+nav button.active {
+  color: var(--accent-amber);
+  background: var(--accent-amber-soft);
+}
 
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.18s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hidden { display: none !important; }
 </style>
 </head>
 
 <body>
 
 <header>
-  <div class="logo">NEFT CONNECT</div>
-  <div class="sub">Корпоративная рабочая платформа</div>
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L6 20h12L12 2z"/>
+        <path d="M8 14h8"/>
+        <path d="M12 6v14"/>
+        <path d="M4 20h16"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo">NT <span>CONNECT</span></div>
+      <div class="sub">Нефтедобыча · Платформа связи</div>
+    </div>
+  </div>
+  <div id="role-badge" class="badge hidden">user</div>
 </header>
 
 <main>
 
+<!-- ЭКРАН ВХОДА -->
+<section id="auth-screen" class="card card-accent">
+  <span class="tag">ДОСТУП ПО ПРИГЛАШЕНИЮ</span>
+  <h2>Вход в систему</h2>
+  <p class="muted">Введите корпоративную почту и пароль для доступа к объектам и сменам.</p>
+  <input type="email" id="login-email" placeholder="Электронная почта" autocomplete="email">
+  <input type="password" id="login-password" placeholder="Пароль" autocomplete="current-password">
+  <button class="full" onclick="signIn()">Войти</button>
+  <div id="auth-error" class="msg-err"></div>
+</section>
+
+<!-- УСТАНОВКА ПАРОЛЯ ПО ПРИГЛАШЕНИЮ -->
+<section id="set-password-screen" class="card card-accent hidden">
+  <span class="tag">АКТИВАЦИЯ УЧЁТНОЙ ЗАПИСИ</span>
+  <h2>Придумайте пароль</h2>
+  <p class="muted">Вы перешли по приглашению. Задайте пароль для входа в NT CONNECT.</p>
+  <input type="password" id="new-password" placeholder="Новый пароль (от 6 символов)" autocomplete="new-password">
+  <input type="password" id="new-password-confirm" placeholder="Повторите пароль" autocomplete="new-password">
+  <button class="full" onclick="saveNewPassword()">Сохранить пароль</button>
+  <button class="secondary full" onclick="signOut()">Выйти</button>
+  <div id="set-pass-msg" class="msg-err"></div>
+</section>
+
+<!-- ОБЯЗАТЕЛЬНОЕ ЗАПОЛНЕНИЕ ПРОФИЛЯ ПРИ ПЕРВОМ ВХОДЕ -->
+<section id="onboarding-screen" class="card card-accent hidden">
+  <span class="tag">КАРТКА СОТРУДНИКА</span>
+  <h2>Заполните профиль</h2>
+  <p class="muted">Перед началом работы укажите имя, должность и подразделение.</p>
+  <input type="text" id="onb-name" placeholder="Имя и фамилия">
+  <input type="text" id="onb-job" placeholder="Должность">
+  <select id="onb-dept">
+    <option value="">Выберите подразделение...</option>
+  </select>
+  <button class="full" onclick="saveProfile('onb')">Сохранить и войти</button>
+  <button class="secondary full" onclick="signOut()">Выйти</button>
+  <div id="onb-msg" class="msg-err"></div>
+</section>
+
+<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+<div id="app-shell" class="hidden">
+
 <section id="home" class="page active">
   <h2>Главная</h2>
-  <p class="muted">Добро пожаловать в рабочую систему</p>
+  <p class="muted" id="home-greeting">Добро пожаловать в рабочую систему</p>
 
-  <div class="card">
-    <div class="tag">РАБОЧАЯ ИНФОРМАЦИЯ</div>
-    <h3>Добро пожаловать!</h3>
-    <p class="muted">Здесь будут отображаться новости предприятия и важные объявления.</p>
+  <div class="card card-accent">
+    <div class="tag">ОПЕРАТИВНАЯ СВОДКА</div>
+    <h3>Добро пожаловать в NT CONNECT</h3>
+    <p class="muted">Здесь будут отображаться сводки с промыслов, регламенты и важные объявления.</p>
   </div>
 
-  <h3>Разделы</h3>
+  <div class="section-label">Разделы промысла</div>
 
-  <div class="card" onclick="showPage('chats')">
-    💬 Чаты
-    <p class="muted">Общение с сотрудниками</p>
+  <div class="card interactive tile" onclick="showPage('chats')">
+    <div class="tile-left">
+      <div class="tile-icon amber">💬</div>
+      <div>
+        <h3>Чаты</h3>
+        <p class="muted">Связь с бригадами и диспетчерской</p>
+      </div>
+    </div>
+    <div class="tile-arrow">›</div>
   </div>
 
-  <div class="card" onclick="showPage('tasks')">
-    📋 Мои задачи
-    <p class="muted">Рабочие поручения</p>
+  <div class="card interactive tile" onclick="showPage('tasks')">
+    <div class="tile-left">
+      <div class="tile-icon">📋</div>
+      <div>
+        <h3>Мои задачи</h3>
+        <p class="muted">Наряды-допуски и поручения</p>
+      </div>
+    </div>
+    <div class="tile-arrow">›</div>
   </div>
 
-  <div class="card" onclick="showPage('shifts')">
-    📅 График смен
-    <p class="muted">Расписание работы</p>
+  <div class="card interactive tile" onclick="showPage('shifts')">
+    <div class="tile-left">
+      <div class="tile-icon amber">📅</div>
+      <div>
+        <h3>График смен</h3>
+        <p class="muted">Вахты и расписание участков</p>
+      </div>
+    </div>
+    <div class="tile-arrow">›</div>
   </div>
 
-  <div class="card" onclick="showPage('news')">
-    📢 Объявления
-    <p class="muted">Новости предприятия</p>
+  <div class="card interactive tile" onclick="showPage('news')">
+    <div class="tile-left">
+      <div class="tile-icon">📢</div>
+      <div>
+        <h3>Объявления</h3>
+        <p class="muted">Приказы и новости предприятия</p>
+      </div>
+    </div>
+    <div class="tile-arrow">›</div>
   </div>
 </section>
 
@@ -163,29 +472,29 @@ nav button.active { color:#62b4ff; }
       <p class="muted">Общие сообщения сотрудников</p>
     </div>
     <div class="item">
-      <b>Нефтепромысел</b>
-      <p class="muted">Рабочая группа участка</p>
+      <b>Нефтепромысел №1</b>
+      <p class="muted">Рабочая группа участка и добычи</p>
     </div>
     <div class="item">
-      <b>Руководство</b>
-      <p class="muted">Организационные вопросы</p>
+      <b>Руководство и ПТО</b>
+      <p class="muted">Организационные и технические вопросы</p>
     </div>
   </div>
-  <p class="muted">Пока это демонстрационные чаты. Позже подключим реальные сообщения.</p>
+  <p class="muted">Пока это демонстрационные каналы. Позже подключим реальные сообщения.</p>
 </section>
 
 <section id="tasks" class="page">
   <h2>Мои задачи</h2>
   <div class="card">
     <div class="item">
-      <b>Проверить рабочее оборудование</b>
+      <b>Проверить устьевое оборудование</b>
       <p class="muted">Демонстрационная задача</p>
-      <label><input type="checkbox"> Выполнено</label>
+      <label class="check-row"><input type="checkbox"> Выполнено</label>
     </div>
     <div class="item">
       <b>Подготовить отчёт по смене</b>
       <p class="muted">Демонстрационная задача</p>
-      <label><input type="checkbox"> Выполнено</label>
+      <label class="check-row"><input type="checkbox"> Выполнено</label>
     </div>
   </div>
 </section>
@@ -193,6 +502,7 @@ nav button.active { color:#62b4ff; }
 <section id="shifts" class="page">
   <h2>График смен</h2>
   <div class="card">
+    <span class="tag">РАСПИСАНИЕ</span>
     <h3>Моё расписание</h3>
     <p class="muted">Понедельник — дневная смена</p>
     <p class="muted">Вторник — дневная смена</p>
@@ -205,34 +515,48 @@ nav button.active { color:#62b4ff; }
 
 <section id="news" class="page">
   <h2>Объявления</h2>
-  <div class="card">
+  <div class="card card-accent">
     <span class="tag">НОВОСТИ ПРЕДПРИЯТИЯ</span>
-    <h3>Добро пожаловать в NEFT CONNECT</h3>
+    <h3>Добро пожаловать в NT CONNECT</h3>
     <p class="muted">Здесь будут публиковаться официальные объявления и новости предприятия.</p>
   </div>
 </section>
 
 <section id="employees" class="page">
   <h2>Сотрудники</h2>
-  <div class="card">
-    <p>👷 Список сотрудников</p>
-    <p class="muted">После подключения базы данных здесь появятся реальные сотрудники и подразделения.</p>
+  <div id="employees-list" class="card">
+    <p class="muted">Загрузка списка сотрудников...</p>
   </div>
 </section>
 
 <section id="profile" class="page">
   <h2>Мой профиль</h2>
+  <div class="card card-accent">
+    <span class="tag">УДОСТОВЕРЕНИЕ</span>
+    <p><b id="prof-view-name">Сотрудник</b></p>
+    <p class="muted" id="prof-view-role">Роль: —</p>
+    <p class="muted" id="prof-view-job">Должность: не указана</p>
+    <p class="muted" id="prof-view-dept">Подразделение: не указано</p>
+  </div>
+
   <div class="card">
-    <p>👤 Сотрудник</p>
-    <p class="muted">Профиль пока демонстрационный</p>
-    <p class="muted">Предприятие: не указано</p>
-    <p class="muted">Подразделение: не указано</p>
+    <h3>Редактировать данные</h3>
+    <input type="text" id="edit-name" placeholder="Имя и фамилия">
+    <input type="text" id="edit-job" placeholder="Должность">
+    <select id="edit-dept">
+      <option value="">Выберите подразделение...</option>
+    </select>
+    <button class="full" onclick="saveProfile('edit')">Сохранить изменения</button>
+    <button class="secondary full" onclick="signOut()">Выйти из аккаунта</button>
+    <div id="edit-msg"></div>
   </div>
 </section>
 
+</div>
+
 </main>
 
-<nav>
+<nav id="bottom-nav" class="hidden">
   <button class="active" onclick="showPage('home',this)">🏠<br>Главная</button>
   <button onclick="showPage('chats',this)">💬<br>Чаты</button>
   <button onclick="showPage('employees',this)">👥<br>Люди</button>
@@ -241,30 +565,179 @@ nav button.active { color:#62b4ff; }
 </nav>
 
 <script>
-function showPage(id,btn) {
-  document.querySelectorAll('.page').forEach(p=>{
-    p.classList.remove('active');
-  });
+const SUPABASE_URL = 'https://ztruvaqizyterbmlbtqo.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_BRRP1Mbxf2Xz6LJFWupJ_w_fBgvZ2Ft';
 
-  document.getElementById(id).classList.add('active');
+let sb = null;
+let currentUser = null;
+let currentProfile = null;
+let departmentsMap = {};
+let pendingPasswordSetup = false;
 
-  document.querySelectorAll('nav button').forEach(b=>{
-    b.classList.remove('active');
-  });
+function setViewState(state) {
+  document.getElementById('auth-screen').classList.toggle('hidden', state !== 'auth');
+  document.getElementById('set-password-screen').classList.toggle('hidden', state !== 'password');
+  document.getElementById('onboarding-screen').classList.toggle('hidden', state !== 'onboarding');
+  document.getElementById('app-shell').classList.toggle('hidden', state !== 'app');
+  document.getElementById('bottom-nav').classList.toggle('hidden', state !== 'app');
+}
 
-  if(btn) {
+function showFatalError(msg) {
+  setViewState('auth');
+  const errEl = document.getElementById('auth-error');
+  if (errEl) errEl.textContent = msg;
+}
+
+window.addEventListener('error', (e) => {
+  showFatalError('Ошибка скрипта: ' + (e.message || 'неизвестная ошибка'));
+});
+
+window.addEventListener('unhandledrejection', (e) => {
+  const reason = e.reason?.message || String(e.reason || 'ошибка запроса');
+  showFatalError('Ошибка сети/Supabase: ' + reason);
+});
+
+function hasInviteOrRecoveryInUrl() {
+  const hash = window.location.hash || '';
+  const search = window.location.search || '';
+  return (
+    hash.includes('type=invite') ||
+    hash.includes('type=recovery') ||
+    hash.includes('access_token=') ||
+    search.includes('type=invite') ||
+    search.includes('type=recovery')
+  );
+}
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  if (btn) {
     btn.classList.add('active');
   } else {
-    document.querySelectorAll('nav button').forEach(b=>{
-      if(b.getAttribute('onclick').includes(id)) {
-        b.classList.add('active');
-      }
+    document.querySelectorAll('nav button').forEach(b => {
+      if (b.getAttribute('onclick')?.includes(`'${id}'`)) b.classList.add('active');
     });
   }
 
-  window.scrollTo(0,0);
+  if (id === 'employees') loadEmployees();
+  window.scrollTo(0, 0);
 }
-</script>
 
-</body>
-</html>
+async function init() {
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    showFatalError('Не загрузился SDK Supabase. Проверьте интернет или доступ к CDN.');
+    return;
+  }
+
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  });
+
+  sb.auth.onAuthStateChange((event, session) => {
+    if (!session) {
+      currentUser = null;
+      currentProfile = null;
+      pendingPasswordSetup = false;
+      document.getElementById('role-badge').classList.add('hidden');
+      setViewState('auth');
+      return;
+    }
+
+    currentUser = session.user;
+
+    if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && hasInviteOrRecoveryInUrl())) {
+      pendingPasswordSetup = true;
+      setViewState('password');
+    }
+  });
+
+  const inviteInUrl = hasInviteOrRecoveryInUrl();
+  const { data, error } = await sb.auth.getSession();
+
+  if (error) {
+    showFatalError('Supabase Auth: ' + error.message);
+    return;
+  }
+
+  const session = data?.session;
+  if (!session) {
+    document.getElementById('role-badge').classList.add('hidden');
+    setViewState('auth');
+    return;
+  }
+
+  currentUser = session.user;
+
+  if (inviteInUrl || pendingPasswordSetup) {
+    pendingPasswordSetup = true;
+    setViewState('password');
+    return;
+  }
+
+  await loadDepartments();
+  await loadProfileAndRoute();
+}
+
+async function signIn() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.textContent = '';
+
+  if (!sb) {
+    errEl.textContent = 'Клиент Supabase не инициализирован.';
+    return;
+  }
+
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) {
+    errEl.textContent = 'Ошибка входа: ' + error.message;
+    return;
+  }
+  currentUser = data.user;
+  await loadDepartments();
+  await loadProfileAndRoute();
+}
+
+async function saveNewPassword() {
+  const pass = document.getElementById('new-password').value;
+  const confirm = document.getElementById('new-password-confirm').value;
+  const msgEl = document.getElementById('set-pass-msg');
+  msgEl.textContent = '';
+
+  if (pass.length < 6) {
+    msgEl.textContent = 'Пароль должен быть не короче 6 символов.';
+    return;
+  }
+  if (pass !== confirm) {
+    msgEl.textContent = 'Пароли не совпадают.';
+    return;
+  }
+
+  const { error } = await sb.auth.updateUser({ password: pass });
+  if (error) {
+    msgEl.textContent = 'Не удалось задать пароль: ' + error.message;
+    return;
+  }
+
+  pendingPasswordSetup = false;
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  await loadDepartments();
+  await loadProfileAndRoute();
+}
+
+async function loadDepartments() {
+  const { data, error } = await sb.from('departments').select('id, name').order('name');
+  if (error) {
+    console.warn('Departments error:', error.message);
+  }
+  departmentsMap = {};
+  const selects = [document.getElementById('onb-dept

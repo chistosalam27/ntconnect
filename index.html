@@ -1,893 +1,1120 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1118">
-<title>NT CONNECT</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1118" />
+  <title>NT CONNECT</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1118;
+      --panel: #131a24;
+      --panel-2: #1b2432;
+      --border: #2a374b;
+      --text: #f3f6fa;
+      --muted: #98a6b8;
+      --amber: #f59e0b;
+      --amber-2: #d97706;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
 
-<style>
-:root {
-  --bg-base: #0b1118;
-  --bg-elev: #111a24;
-  --bg-card: #15202c;
-  --bg-card-hover: #1a2837;
-  --bg-input: #0d141d;
-  --border: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(245, 158, 11, 0.35);
-  --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
-  --accent-amber: #f59e0b;
-  --accent-amber-soft: rgba(245, 158, 11, 0.14);
-  --accent-steel: #38bdf8;
-  --accent-steel-soft: rgba(56, 189, 248, 0.14);
-  --danger: #f87171;
-  --ok: #34d399;
-}
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
 
-* { box-sizing: border-box; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 24, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--amber), var(--amber-2));
+      color: #0b1118; font-weight: 900; display: grid; place-items: center;
+    }
+    .brand-name { font-weight: 800; font-size: 16px; }
+    .brand-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.4px; }
+    .badge {
+      font-size: 11px; font-weight: 700; color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      padding: 4px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .badge.ok {
+      color: var(--ok);
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.14);
+    }
+    .badge.wait {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+    }
 
-body {
-  margin: 0;
-  background:
-    radial-gradient(900px 420px at 85% -10%, rgba(245, 158, 11, 0.12), transparent 60%),
-    radial-gradient(700px 380px at 10% 0%, rgba(56, 189, 248, 0.08), transparent 55%),
-    var(--bg-base);
-  color: var(--text-main);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-  min-height: 100vh;
-  -webkit-font-smoothing: antialiased;
-}
+    main { max-width: 760px; margin: 0 auto; padding: 16px 14px 92px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .hidden { display: none !important; }
 
-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding: 16px 18px;
-  background: rgba(13, 20, 29, 0.88);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-plain { border-left-color: var(--border); }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    h3 { margin: 0 0 8px; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; margin: 0 0 12px; line-height: 1.45; }
 
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.05));
-  border: 1px solid var(--border-strong);
-  display: grid;
-  place-items: center;
-  color: var(--accent-amber);
-  flex-shrink: 0;
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.12);
-}
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; }
+    input, select, textarea {
+      width: 100%; background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 12px; font-size: 15px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--amber); }
 
-.logo {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--text-main);
-  line-height: 1.1;
-}
+    button {
+      width: 100%; border: 0; border-radius: 10px; padding: 12px 14px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      background: var(--amber); color: #0b1118; margin-top: 10px;
+    }
+    button:hover:not(:disabled) { background: var(--amber-2); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    button.secondary {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    }
+    button.confirm {
+      background: var(--ok); color: #07130b;
+    }
+    button.danger {
+      background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    button.small { width: auto; padding: 7px 12px; font-size: 13px; margin-top: 0; }
 
-.logo span {
-  color: var(--accent-amber);
-}
+    .msg { margin-top: 8px; font-size: 13px; min-height: 18px; white-space: pre-wrap; }
+    .msg.err { color: var(--danger); }
+    .msg.ok { color: var(--ok); }
 
-.sub {
-  color: var(--text-muted);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  margin-top: 3px;
-}
+    .chat-item {
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--panel-2); margin-bottom: 8px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .chat-item:hover { border-color: rgba(245, 158, 11, 0.6); }
+    .chat-item.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .chat-title { font-weight: 700; font-size: 15px; }
+    .chat-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-.badge {
-  background: var(--accent-amber-soft);
-  border: 1px solid var(--border-strong);
-  color: #fbbf24;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 6px 11px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
+    .messages-box {
+      max-height: 400px; overflow-y: auto; display: flex; flex-direction: column;
+      gap: 8px; padding: 10px; border: 1px solid var(--border);
+      border-radius: 12px; background: var(--bg); margin-bottom: 10px;
+    }
+    .msg-bubble {
+      max-width: 88%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      align-self: flex-start;
+    }
+    .msg-bubble.mine {
+      align-self: flex-end;
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .msg-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .msg-sender {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--amber);
+    }
+    .msg-sender-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .msg-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .msg-media { margin-top: 8px; max-width: 100%; border-radius: 8px; display: block; }
 
-main {
-  padding: 18px 16px 104px;
-  max-width: 620px;
-  margin: 0 auto;
-}
+    .row-card {
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--panel-2); margin-bottom: 10px;
+    }
+    .schedule-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 10px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px; height: 18px; margin: 0; accent-color: var(--ok); cursor: pointer;
+    }
+    .actions-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    }
+    .grid-2 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
 
-h2 {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  margin: 4px 0 6px;
-}
-
-h3 {
-  font-size: 16px;
-  font-weight: 700;
-  margin: 0 0 6px;
-}
-
-.section-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent-amber);
-  margin: 22px 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.section-label::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
-.card {
-  position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%), var(--bg-card);
-  border-radius: 16px;
-  padding: 16px 18px;
-  margin: 10px 0;
-  border: 1px solid var(--border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
-  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-}
-
-.card.interactive {
-  cursor: pointer;
-}
-
-.card.interactive:hover,
-.card.interactive:active {
-  background: var(--bg-card-hover);
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-}
-
-.card-accent {
-  border-left: 3px solid var(--accent-amber);
-}
-
-.tile {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.tile-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.tile-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--accent-steel-soft);
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  color: var(--accent-steel);
-  display: grid;
-  place-items: center;
-  font-size: 18px;
-  flex-shrink: 0;
-}
-
-.tile-icon.amber {
-  background: var(--accent-amber-soft);
-  border-color: var(--border-strong);
-  color: var(--accent-amber);
-}
-
-.tile-arrow {
-  color: var(--text-muted);
-  font-size: 18px;
-}
-
-.muted {
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.5;
-  margin: 4px 0;
-}
-
-.item {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.item:first-child { padding-top: 2px; }
-.item:last-child { border: 0; padding-bottom: 2px; }
-
-.tag {
-  display: inline-block;
-  color: var(--accent-amber);
-  background: var(--accent-amber-soft);
-  border: 1px solid rgba(245, 158, 11, 0.28);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 4px 9px;
-  border-radius: 6px;
-  margin-bottom: 10px;
-}
-
-button {
-  background: linear-gradient(180deg, #fbbf24, #d97706);
-  color: #0b1118;
-  font-weight: 700;
-  border: 0;
-  padding: 13px 18px;
-  border-radius: 12px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: filter 0.15s ease, transform 0.12s ease;
-}
-
-button:hover { filter: brightness(1.06); }
-button:active { transform: scale(0.99); }
-
-button.secondary {
-  background: rgba(148, 163, 184, 0.12);
-  color: var(--text-main);
-  border: 1px solid var(--border);
-  font-weight: 600;
-}
-
-button.full {
-  width: 100%;
-  margin-top: 8px;
-}
-
-input, select {
-  width: 100%;
-  padding: 13px 14px;
-  margin: 8px 0;
-  background: var(--bg-input);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  color: var(--text-main);
-  font-size: 15px;
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-input:focus, select:focus {
-  border-color: var(--accent-amber);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
-}
-
-label.check-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-label.check-row input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--accent-amber);
-}
-
-.msg-err { color: var(--danger); font-size: 13px; margin-top: 10px; word-break: break-word; }
-.msg-ok { color: var(--ok); font-size: 13px; margin-top: 10px; word-break: break-word; }
-
-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
-  background: rgba(13, 20, 29, 0.92);
-  backdrop-filter: blur(16px);
-  display: flex;
-  justify-content: space-around;
-  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--border);
-}
-
-nav button {
-  background: transparent;
-  padding: 6px 4px;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: 10px;
-  min-width: 58px;
-}
-
-nav button:hover { filter: none; color: var(--text-main); }
-
-nav button.active {
-  color: var(--accent-amber);
-  background: var(--accent-amber-soft);
-}
-
-.page { display: none; }
-.page.active { display: block; animation: fadeIn 0.18s ease; }
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.hidden { display: none !important; }
-</style>
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--panel); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px env(safe-area-inset-bottom);
+    }
+    .bottom-nav button {
+      margin: 0; padding: 8px 2px; border-radius: 8px;
+      background: transparent; color: var(--muted); font-size: 11px; font-weight: 600;
+    }
+    .bottom-nav button.active {
+      color: var(--amber); background: rgba(245, 158, 11, 0.14);
+    }
+  </style>
 </head>
-
 <body>
-
-<header>
-  <div class="brand">
-    <div class="brand-mark" aria-hidden="true">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2L6 20h12L12 2z"/>
-        <path d="M8 14h8"/>
-        <path d="M12 6v14"/>
-        <path d="M4 20h16"/>
-      </svg>
-    </div>
-    <div>
-      <div class="logo">NT <span>CONNECT</span></div>
-      <div class="sub">Нефтедобыча · Платформа связи</div>
-    </div>
-  </div>
-  <div id="role-badge" class="badge hidden">user</div>
-</header>
-
-<main>
-
-<!-- ЭКРАН ВХОДА -->
-<section id="auth-screen" class="card card-accent">
-  <span class="tag">ДОСТУП ПО ПРИГЛАШЕНИЮ</span>
-  <h2>Вход в систему</h2>
-  <p class="muted">Введите корпоративную почту и пароль для доступа к объектам и сменам.</p>
-  <input type="email" id="login-email" placeholder="Электронная почта" autocomplete="email">
-  <input type="password" id="login-password" placeholder="Пароль" autocomplete="current-password">
-  <button class="full" onclick="signIn()">Войти</button>
-  <div id="auth-error" class="msg-err"></div>
-</section>
-
-<!-- УСТАНОВКА ПАРОЛЯ ПО ПРИГЛАШЕНИЮ -->
-<section id="set-password-screen" class="card card-accent hidden">
-  <span class="tag">АКТИВАЦИЯ УЧЁТНОЙ ЗАПИСИ</span>
-  <h2>Придумайте пароль</h2>
-  <p class="muted">Вы перешли по приглашению. Задайте пароль для входа в NT CONNECT.</p>
-  <input type="password" id="new-password" placeholder="Новый пароль (от 6 символов)" autocomplete="new-password">
-  <input type="password" id="new-password-confirm" placeholder="Повторите пароль" autocomplete="new-password">
-  <button class="full" onclick="saveNewPassword()">Сохранить пароль</button>
-  <button class="secondary full" onclick="signOut()">Выйти</button>
-  <div id="set-pass-msg" class="msg-err"></div>
-</section>
-
-<!-- ОБЯЗАТЕЛЬНОЕ ЗАПОЛНЕНИЕ ПРОФИЛЯ ПРИ ПЕРВОМ ВХОДЕ -->
-<section id="onboarding-screen" class="card card-accent hidden">
-  <span class="tag">КАРТКА СОТРУДНИКА</span>
-  <h2>Заполните профиль</h2>
-  <p class="muted">Перед началом работы укажите имя, должность и подразделение.</p>
-  <input type="text" id="onb-name" placeholder="Имя и фамилия">
-  <input type="text" id="onb-job" placeholder="Должность">
-  <select id="onb-dept">
-    <option value="">Выберите подразделение...</option>
-  </select>
-  <button class="full" onclick="saveProfile('onb')">Сохранить и войти</button>
-  <button class="secondary full" onclick="signOut()">Выйти</button>
-  <div id="onb-msg" class="msg-err"></div>
-</section>
-
-<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
-<div id="app-shell" class="hidden">
-
-<section id="home" class="page active">
-  <h2>Главная</h2>
-  <p class="muted" id="home-greeting">Добро пожаловать в рабочую систему</p>
-
-  <div class="card card-accent">
-    <div class="tag">ОПЕРАТИВНАЯ СВОДКА</div>
-    <h3>Добро пожаловать в NT CONNECT</h3>
-    <p class="muted">Здесь будут отображаться сводки с промыслов, регламенты и важные объявления.</p>
-  </div>
-
-  <div class="section-label">Разделы промысла</div>
-
-  <div class="card interactive tile" onclick="showPage('chats')">
-    <div class="tile-left">
-      <div class="tile-icon amber">💬</div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">NT</div>
       <div>
-        <h3>Чаты</h3>
-        <p class="muted">Связь с бригадами и диспетчерской</p>
+        <div class="brand-name">NT CONNECT</div>
+        <div class="brand-sub">НЕФТЕДОБЫЧА · ПЛАТФОРМА СВЯЗИ</div>
       </div>
     </div>
-    <div class="tile-arrow">›</div>
-  </div>
+    <span id="role-badge" class="badge">EMPLOYEE</span>
+  </header>
 
-  <div class="card interactive tile" onclick="showPage('tasks')">
-    <div class="tile-left">
-      <div class="tile-icon">📋</div>
-      <div>
-        <h3>Мои задачи</h3>
-        <p class="muted">Наряды-допуски и поручения</p>
+  <main>
+    <!-- Вход -->
+    <section id="auth-screen" class="card">
+      <h2>Вход в систему</h2>
+      <p class="muted">Введите почту и пароль сотрудника.</p>
+      <form id="login-form">
+        <label for="login-email">Электронная почта</label>
+        <input id="login-email" type="email" autocomplete="email" required placeholder="name@company.ru" />
+        <label for="login-password">Пароль</label>
+        <input id="login-password" type="password" autocomplete="current-password" required placeholder="Пароль" />
+        <button id="login-btn" type="submit">Войти</button>
+        <div id="login-msg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- Установка пароля -->
+    <section id="set-password-screen" class="card hidden">
+      <h2>Придумайте пароль</h2>
+      <p class="muted">Задайте пароль для активации учётной записи.</p>
+      <label for="new-password">Новый пароль</label>
+      <input id="new-password" type="password" placeholder="Минимум 6 символов" />
+      <label for="new-password-confirm">Повторите пароль</label>
+      <input id="new-password-confirm" type="password" placeholder="Повторите пароль" />
+      <button id="save-pass-btn" type="button">Сохранить пароль</button>
+      <div id="set-pass-msg" class="msg"></div>
+    </section>
+
+    <!-- Онбординг профиля -->
+    <section id="onboarding-screen" class="card hidden">
+      <h2>Заполните профиль</h2>
+      <p class="muted">Перед началом работы укажите имя, должность и подразделение.</p>
+      <label for="onb-name">Имя / ФИО</label>
+      <input id="onb-name" type="text" placeholder="Данил" />
+      <label for="onb-job">Должность</label>
+      <input id="onb-job" type="text" placeholder="Технолог" />
+      <label for="onb-dept">Подразделение</label>
+      <select id="onb-dept"></select>
+      <button id="save-onb-btn" type="button">Сохранить и войти</button>
+      <button id="onb-logout-btn" type="button" class="secondary">Выйти</button>
+      <div id="onb-msg" class="msg"></div>
+    </section>
+
+    <!-- Главная -->
+    <section id="home" class="page">
+      <div class="card">
+        <h2>Главная</h2>
+        <p class="muted">Оперативные сообщения смен и объектов.</p>
+        <textarea id="post-text" rows="3" placeholder="Написать объявление..."></textarea>
+        <button id="post-btn" type="button">Опубликовать</button>
+        <div id="post-msg" class="msg"></div>
       </div>
-    </div>
-    <div class="tile-arrow">›</div>
-  </div>
+      <div id="feed-list"></div>
+    </section>
 
-  <div class="card interactive tile" onclick="showPage('shifts')">
-    <div class="tile-left">
-      <div class="tile-icon amber">📅</div>
-      <div>
-        <h3>График смен</h3>
-        <p class="muted">Вахты и расписание участков</p>
+    <!-- Чаты -->
+    <section id="chats" class="page">
+      <div class="card">
+        <h2>Рабочие чаты</h2>
+        <p class="muted">Выберите канал или создайте новый чат для бригады.</p>
+        <label for="new-chat-title">Новый чат</label>
+        <input id="new-chat-title" type="text" placeholder="Например: Смена А — НГП" />
+        <button id="create-chat-btn" type="button">Создать чат</button>
+        <div id="chat-create-msg" class="msg"></div>
+        <div id="chats-list" style="margin-top:12px;"></div>
       </div>
-    </div>
-    <div class="tile-arrow">›</div>
-  </div>
 
-  <div class="card interactive tile" onclick="showPage('news')">
-    <div class="tile-left">
-      <div class="tile-icon">📢</div>
-      <div>
-        <h3>Объявления</h3>
-        <p class="muted">Приказы и новости предприятия</p>
+      <div id="chat-room" class="card card-plain hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <h3 id="active-chat-title" style="margin:0;">Чат</h3>
+          <button id="close-chat-btn" type="button" class="secondary small">К списку</button>
+        </div>
+        <div id="messages-box" class="messages-box"></div>
+        <textarea id="msg-input" rows="2" placeholder="Написать сообщение..."></textarea>
+        <label for="msg-file">Фото или видео</label>
+        <input id="msg-file" type="file" accept="image/*,video/*" />
+        <button id="send-msg-btn" type="button">Отправить</button>
+        <div id="chat-msg" class="msg"></div>
       </div>
-    </div>
-    <div class="tile-arrow">›</div>
-  </div>
-</section>
+    </section>
 
-<section id="chats" class="page">
-  <h2>Рабочие чаты</h2>
-  <div class="card">
-    <div class="item">
-      <b>Общий чат предприятия</b>
-      <p class="muted">Общие сообщения сотрудников</p>
-    </div>
-    <div class="item">
-      <b>Нефтепромысел №1</b>
-      <p class="muted">Рабочая группа участка и добычи</p>
-    </div>
-    <div class="item">
-      <b>Руководство и ПТО</b>
-      <p class="muted">Организационные и технические вопросы</p>
-    </div>
-  </div>
-  <p class="muted">Пока это демонстрационные каналы. Позже подключим реальные сообщения.</p>
-</section>
+    <!-- Люди -->
+    <section id="people" class="page">
+      <div class="card">
+        <h2>Люди</h2>
+        <p class="muted">Сотрудники предприятия.</p>
+        <div id="people-list"></div>
+      </div>
+    </section>
 
-<section id="tasks" class="page">
-  <h2>Мои задачи</h2>
-  <div class="card">
-    <div class="item">
-      <b>Проверить устьевое оборудование</b>
-      <p class="muted">Демонстрационная задача</p>
-      <label class="check-row"><input type="checkbox"> Выполнено</label>
-    </div>
-    <div class="item">
-      <b>Подготовить отчёт по смене</b>
-      <p class="muted">Демонстрационная задача</p>
-      <label class="check-row"><input type="checkbox"> Выполнено</label>
-    </div>
-  </div>
-</section>
+    <!-- Расписание работ и задачи -->
+    <section id="tasks" class="page">
+      <div id="admin-schedule-panel" class="card hidden">
+        <h2 id="schedule-form-title">Добавить работу в расписание</h2>
+        <p class="muted">Доступно администратору: впишите работу, смену и подразделение.</p>
+        <input id="sched-edit-id" type="hidden" />
+        <label for="sched-title">Наименование работы</label>
+        <input id="sched-title" type="text" placeholder="Например: Ревизия задвижки на кусте №4" />
+        <div class="grid-2">
+          <div>
+            <label for="sched-shift">Смена / время</label>
+            <input id="sched-shift" type="text" placeholder="08:00–20:00, Смена А" />
+          </div>
+          <div>
+            <label for="sched-dept">Подразделение</label>
+            <select id="sched-dept"></select>
+          </div>
+        </div>
+        <label for="sched-notes">Примечание / допуск</label>
+        <textarea id="sched-notes" rows="2" placeholder="Наряд-допуск, инструмент, ответственный..."></textarea>
+        <div class="actions-row">
+          <button id="save-schedule-btn" type="button" style="flex:1;margin-top:0;">Сохранить в расписание</button>
+          <button id="cancel-edit-schedule-btn" type="button" class="secondary small hidden">Отмена</button>
+        </div>
+        <div id="schedule-msg" class="msg"></div>
+      </div>
 
-<section id="shifts" class="page">
-  <h2>График смен</h2>
-  <div class="card">
-    <span class="tag">РАСПИСАНИЕ</span>
-    <h3>Моё расписание</h3>
-    <p class="muted">Понедельник — дневная смена</p>
-    <p class="muted">Вторник — дневная смена</p>
-    <p class="muted">Среда — выходной</p>
-    <p class="muted">Четверг — ночная смена</p>
-    <p class="muted">Пятница — ночная смена</p>
-  </div>
-  <p class="muted">Расписание пока примерное. Позже оно будет загружаться из системы предприятия.</p>
-</section>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0;">Расписание работ</h2>
+            <p class="muted" style="margin:4px 0 0;">Работники отмечают выполнение галочкой, админ подтверждает работу.</p>
+          </div>
+          <select id="schedule-filter-dept" style="width:auto;min-width:170px;padding:8px 10px;font-size:13px;">
+            <option value="">Все подразделения</option>
+          </select>
+        </div>
+        <div id="schedule-list" style="margin-top:12px;"></div>
+      </div>
+    </section>
 
-<section id="news" class="page">
-  <h2>Объявления</h2>
-  <div class="card card-accent">
-    <span class="tag">НОВОСТИ ПРЕДПРИЯТИЯ</span>
-    <h3>Добро пожаловать в NT CONNECT</h3>
-    <p class="muted">Здесь будут публиковаться официальные объявления и новости предприятия.</p>
-  </div>
-</section>
+    <!-- Профиль -->
+    <section id="profile" class="page">
+      <div class="card">
+        <h2>Мой профиль</h2>
+        <div id="profile-card" class="row-card"></div>
+        <label for="edit-name">Имя / ФИО</label>
+        <input id="edit-name" type="text" />
+        <label for="edit-job">Должность</label>
+        <input id="edit-job" type="text" />
+        <label for="edit-dept">Подразделение</label>
+        <select id="edit-dept"></select>
+        <button id="save-profile-btn" type="button">Сохранить изменения</button>
+        <button id="logout-btn" type="button" class="secondary">Выйти</button>
+        <div id="edit-msg" class="msg"></div>
+      </div>
+    </section>
+  </main>
 
-<section id="employees" class="page">
-  <h2>Сотрудники</h2>
-  <div id="employees-list" class="card">
-    <p class="muted">Загрузка списка сотрудников...</p>
-  </div>
-</section>
+  <nav id="bottom-nav" class="bottom-nav hidden">
+    <button type="button" data-page="home" class="active">Главная</button>
+    <button type="button" data-page="chats">Чаты</button>
+    <button type="button" data-page="people">Люди</button>
+    <button type="button" data-page="tasks">Задачи</button>
+    <button type="button" data-page="profile">Профиль</button>
+  </nav>
 
-<section id="profile" class="page">
-  <h2>Мой профиль</h2>
-  <div class="card card-accent">
-    <span class="tag">УДОСТОВЕРЕНИЕ</span>
-    <p><b id="prof-view-name">Сотрудник</b></p>
-    <p class="muted" id="prof-view-role">Роль: —</p>
-    <p class="muted" id="prof-view-job">Должность: не указана</p>
-    <p class="muted" id="prof-view-dept">Подразделение: не указано</p>
-  </div>
+  <script>
+    const SUPABASE_URL = "https://ztruvaqizyterbmlbtqo.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_BRRP1Mbxf2Xz6LJFWupJ_w_fBgvZ2Ft";
 
-  <div class="card">
-    <h3>Редактировать данные</h3>
-    <input type="text" id="edit-name" placeholder="Имя и фамилия">
-    <input type="text" id="edit-job" placeholder="Должность">
-    <select id="edit-dept">
-      <option value="">Выберите подразделение...</option>
-    </select>
-    <button class="full" onclick="saveProfile('edit')">Сохранить изменения</button>
-    <button class="secondary full" onclick="signOut()">Выйти из аккаунта</button>
-    <div id="edit-msg"></div>
-  </div>
-</section>
+    const ADMIN_ROLES = ["admin", "manager", "supervisor", "owner"];
 
-</div>
+    const DEFAULT_CHATS = [
+      { title: "Общий чат предприятия", description: "Общие сообщения сотрудников" },
+      { title: "Нефтепромысел №1", description: "Рабочая группа участка и добычи" },
+      { title: "Руководство и ПТО", description: "Организационные и технические вопросы" }
+    ];
 
-</main>
+    const FALLBACK_DEPARTMENTS = [
+      { id: "НГП", name: "НГП" },
+      { id: "Энергокомплекс", name: "Энергокомплекс" }
+    ];
 
-<nav id="bottom-nav" class="hidden">
-  <button class="active" onclick="showPage('home',this)">🏠<br>Главная</button>
-  <button onclick="showPage('chats',this)">💬<br>Чаты</button>
-  <button onclick="showPage('employees',this)">👥<br>Люди</button>
-  <button onclick="showPage('tasks',this)">📋<br>Задачи</button>
-  <button onclick="showPage('profile',this)">👤<br>Профиль</button>
-</nav>
+    let sb = null;
+    let currentUser = null;
+    let currentProfile = null;
+    let profilesMap = {};
+    let departmentsList = [];
+    let departmentsMap = {};
+    let activeChatId = null;
+    let activeChatTitle = "";
+    let messagesChannel = null;
+    let scheduleChannel = null;
+    let scheduleCache = [];
+    let pendingPasswordSetup = false;
 
-<script>
-const SUPABASE_URL = 'https://ztruvaqizyterbmlbtqo.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_BRRP1Mbxf2Xz6LJFWupJ_w_fBgvZ2Ft';
-
-let sb = null;
-let currentUser = null;
-let currentProfile = null;
-let departmentsMap = {};
-let pendingPasswordSetup = false;
-
-function setViewState(state) {
-  document.getElementById('auth-screen').classList.toggle('hidden', state !== 'auth');
-  document.getElementById('set-password-screen').classList.toggle('hidden', state !== 'password');
-  document.getElementById('onboarding-screen').classList.toggle('hidden', state !== 'onboarding');
-  document.getElementById('app-shell').classList.toggle('hidden', state !== 'app');
-  document.getElementById('bottom-nav').classList.toggle('hidden', state !== 'app');
-}
-
-function showFatalError(msg) {
-  setViewState('auth');
-  const errEl = document.getElementById('auth-error');
-  if (errEl) errEl.textContent = msg;
-}
-
-window.addEventListener('error', (e) => {
-  showFatalError('Ошибка скрипта: ' + (e.message || 'неизвестная ошибка'));
-});
-
-window.addEventListener('unhandledrejection', (e) => {
-  const reason = e.reason?.message || String(e.reason || 'ошибка запроса');
-  showFatalError('Ошибка сети/Supabase: ' + reason);
-});
-
-function hasInviteOrRecoveryInUrl() {
-  const hash = window.location.hash || '';
-  const search = window.location.search || '';
-  return (
-    hash.includes('type=invite') ||
-    hash.includes('type=recovery') ||
-    hash.includes('access_token=') ||
-    search.includes('type=invite') ||
-    search.includes('type=recovery')
-  );
-}
-
-function showPage(id, btn) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  const target = document.getElementById(id);
-  if (target) target.classList.add('active');
-
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  if (btn) {
-    btn.classList.add('active');
-  } else {
-    document.querySelectorAll('nav button').forEach(b => {
-      if (b.getAttribute('onclick')?.includes(`'${id}'`)) b.classList.add('active');
-    });
-  }
-
-  if (id === 'employees') loadEmployees();
-  window.scrollTo(0, 0);
-}
-
-async function init() {
-  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
-    showFatalError('Не загрузился SDK Supabase. Проверьте интернет или доступ к CDN.');
-    return;
-  }
-
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true
-    }
-  });
-
-  sb.auth.onAuthStateChange((event, session) => {
-    if (!session) {
-      currentUser = null;
-      currentProfile = null;
-      pendingPasswordSetup = false;
-      document.getElementById('role-badge').classList.add('hidden');
-      setViewState('auth');
-      return;
+    function isAdmin() {
+      const role = String(currentProfile?.role || "").toLowerCase();
+      return ADMIN_ROLES.includes(role);
     }
 
-    currentUser = session.user;
-
-    if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && hasInviteOrRecoveryInUrl())) {
-      pendingPasswordSetup = true;
-      setViewState('password');
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
     }
-  });
 
-  const inviteInUrl = hasInviteOrRecoveryInUrl();
-  const { data, error } = await sb.auth.getSession();
+    function formatTime(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    }
 
-  if (error) {
-    showFatalError('Supabase Auth: ' + error.message);
-    return;
-  }
+    function formatDateTime(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleString("ru-RU", {
+        day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+      });
+    }
 
-  const session = data?.session;
-  if (!session) {
-    document.getElementById('role-badge').classList.add('hidden');
-    setViewState('auth');
-    return;
-  }
+    function setMsg(id, text, type = "") {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = "msg" + (type ? " " + type : "");
+    }
 
-  currentUser = session.user;
+    function showScreen(id) {
+      ["auth-screen", "set-password-screen", "onboarding-screen"].forEach((s) => {
+        document.getElementById(s).classList.toggle("hidden", s !== id);
+      });
+      document.querySelectorAll("main .page").forEach((p) => p.classList.remove("active"));
+      document.getElementById("bottom-nav").classList.add("hidden");
+    }
 
-  if (inviteInUrl || pendingPasswordSetup) {
-    pendingPasswordSetup = true;
-    setViewState('password');
-    return;
-  }
+    async function showPage(pageName) {
+      ["auth-screen", "set-password-screen", "onboarding-screen"].forEach((s) => {
+        document.getElementById(s).classList.add("hidden");
+      });
+      document.querySelectorAll("main .page").forEach((p) => {
+        p.classList.toggle("active", p.id === pageName);
+      });
+      const nav = document.getElementById("bottom-nav");
+      nav.classList.remove("hidden");
+      nav.querySelectorAll("button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.page === pageName);
+      });
 
-  await loadDepartments();
-  await loadProfileAndRoute();
-}
+      if (pageName === "chats") await loadChats();
+      if (pageName === "people") await loadPeople();
+      if (pageName === "home") await loadFeed();
+      if (pageName === "tasks") await loadSchedule();
+      if (pageName === "profile") renderProfileForm();
+    }
 
-async function signIn() {
-  const email = document.getElementById('login-email').value.trim();
-  const password = document.getElementById('login-password').value;
-  const errEl = document.getElementById('auth-error');
-  errEl.textContent = '';
+    function initSupabase() {
+      if (!window.supabase?.createClient) {
+        setMsg("login-msg", "Не загрузился Supabase SDK.", "err");
+        return false;
+      }
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      return true;
+    }
 
-  if (!sb) {
-    errEl.textContent = 'Клиент Supabase не инициализирован.';
-    return;
-  }
+    async function loadDepartments() {
+      departmentsMap = {};
+      const { data, error } = await sb.from("departments").select("id, name").order("name");
+      departmentsList = (!error && data && data.length) ? data : FALLBACK_DEPARTMENTS;
+      departmentsList.forEach((d) => { departmentsMap[d.id] = d.name; });
 
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) {
-    errEl.textContent = 'Ошибка входа: ' + error.message;
-    return;
-  }
-  currentUser = data.user;
-  await loadDepartments();
-  await loadProfileAndRoute();
-}
+      ["onb-dept", "edit-dept", "sched-dept"].forEach((selectId) => {
+        const sel = document.getElementById(selectId);
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Выберите подразделение...</option>';
+        departmentsList.forEach((d) => {
+          const opt = document.createElement("option");
+          opt.value = d.id;
+          opt.textContent = d.name;
+          sel.appendChild(opt);
+        });
+        if (prev) sel.value = prev;
+      });
 
-async function saveNewPassword() {
-  const pass = document.getElementById('new-password').value;
-  const confirm = document.getElementById('new-password-confirm').value;
-  const msgEl = document.getElementById('set-pass-msg');
-  msgEl.textContent = '';
-
-  if (pass.length < 6) {
-    msgEl.textContent = 'Пароль должен быть не короче 6 символов.';
-    return;
-  }
-  if (pass !== confirm) {
-    msgEl.textContent = 'Пароли не совпадают.';
-    return;
-  }
-
-  const { error } = await sb.auth.updateUser({ password: pass });
-  if (error) {
-    msgEl.textContent = 'Не удалось задать пароль: ' + error.message;
-    return;
-  }
-
-  pendingPasswordSetup = false;
-  history.replaceState(null, '', window.location.pathname + window.location.search);
-  await loadDepartments();
-  await loadProfileAndRoute();
-}
-
-async function loadDepartments() {
-  const { data, error } = await sb.from('departments').select('id, name').order('name');
-  if (error) {
-    console.warn('Departments error:', error.message);
-  }
-  departmentsMap = {};
-  const selects = [document.getElementById('onb-dept'), document.getElementById('edit-dept')];
-
-  selects.forEach(sel => {
-    sel.innerHTML = '<option value="">Выберите подразделение...</option>';
-  });
-
-  if (data) {
-    data.forEach(d => {
-      departmentsMap[d.id] = d.name;
-      selects.forEach(sel => {
-        const opt = document.createElement('option');
+      const filterSel = document.getElementById("schedule-filter-dept");
+      const prevFilter = filterSel.value;
+      filterSel.innerHTML = '<option value="">Все подразделения</option>';
+      departmentsList.forEach((d) => {
+        const opt = document.createElement("option");
         opt.value = d.id;
         opt.textContent = d.name;
-        sel.appendChild(opt);
+        filterSel.appendChild(opt);
       });
+      if (prevFilter) filterSel.value = prevFilter;
+    }
+
+    async function loadProfilesMap() {
+      const { data } = await sb.from("profiles").select("id, full_name, job_title, department_id, role, email");
+      profilesMap = {};
+      (data || []).forEach((p) => { profilesMap[p.id] = p; });
+      return data || [];
+    }
+
+    function syncRoleUI() {
+      const roleText = (currentProfile?.role || "EMPLOYEE").toUpperCase();
+      document.getElementById("role-badge").textContent = isAdmin() ? `${roleText} · АДМИН` : roleText;
+      document.getElementById("admin-schedule-panel").classList.toggle("hidden", !isAdmin());
+    }
+
+    async function loadProfileAndRoute() {
+      if (!currentUser) {
+        showScreen(pendingPasswordSetup ? "set-password-screen" : "auth-screen");
+        return;
+      }
+      if (pendingPasswordSetup) {
+        showScreen("set-password-screen");
+        return;
+      }
+
+      const { data, error } = await sb
+        .from("profiles")
+        .select("id, full_name, job_title, department_id, role, email")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (error) {
+        setMsg("login-msg", "Ошибка профиля: " + error.message, "err");
+        showScreen("auth-screen");
+        return;
+      }
+
+      currentProfile = data;
+      syncRoleUI();
+
+      if (!currentProfile || !currentProfile.full_name) {
+        document.getElementById("onb-name").value = currentProfile?.full_name || "";
+        document.getElementById("onb-job").value = currentProfile?.job_title || "";
+        if (currentProfile?.department_id) document.getElementById("onb-dept").value = currentProfile.department_id;
+        showScreen("onboarding-screen");
+        return;
+      }
+
+      await loadProfilesMap();
+      subscribeSchedule();
+      await showPage("chats");
+    }
+
+    function renderProfileForm() {
+      const deptName = departmentsMap[currentProfile?.department_id] || currentProfile?.department_id || "Не указано";
+      document.getElementById("profile-card").innerHTML = `
+        <div><strong>${escapeHtml(currentProfile?.full_name || "Сотрудник")}</strong></div>
+        <div class="chat-desc">${escapeHtml(currentProfile?.job_title || "Должность не указана")} · ${escapeHtml(deptName)}</div>
+        <div class="chat-desc">${escapeHtml(currentUser?.email || "")}</div>
+      `;
+      document.getElementById("edit-name").value = currentProfile?.full_name || "";
+      document.getElementById("edit-job").value = currentProfile?.job_title || "";
+      document.getElementById("edit-dept").value = currentProfile?.department_id || "";
+    }
+
+    async function loadPeople() {
+      const rows = await loadProfilesMap();
+      const el = document.getElementById("people-list");
+      el.innerHTML = rows.map((p) => {
+        const dept = departmentsMap[p.department_id] || p.department_id || "Подразделение не указано";
+        const roleTag = ADMIN_ROLES.includes(String(p.role || "").toLowerCase()) ? " · АДМИН" : "";
+        return `
+          <div class="row-card">
+            <div><strong>${escapeHtml(p.full_name || "Без имени")}</strong><span class="chat-desc">${escapeHtml(roleTag)}</span></div>
+            <div class="chat-desc">${escapeHtml(p.job_title || "Сотрудник")} · ${escapeHtml(dept)}</div>
+          </div>
+        `;
+      }).join("") || "<p class='muted'>Список пуст.</p>";
+    }
+
+    async function loadFeed() {
+      await loadProfilesMap();
+      const el = document.getElementById("feed-list");
+      const { data, error } = await sb
+        .from("posts")
+        .select("id, content, created_at, author_id")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) {
+        el.innerHTML = `<div class="card card-plain"><p class="muted">Лента недоступна: ${escapeHtml(error.message)}</p></div>`;
+        return;
+      }
+      el.innerHTML = (data || []).map((post) => {
+        const author = profilesMap[post.author_id]?.full_name || "Сотрудник";
+        return `
+          <div class="card card-plain">
+            <div class="msg-meta">${escapeHtml(author)} · ${formatDateTime(post.created_at)}</div>
+            <div>${escapeHtml(post.content || "")}</div>
+          </div>
+        `;
+      }).join("") || "<div class='card card-plain'><p class='muted'>Записей пока нет.</p></div>";
+    }
+
+    async function ensureDefaultChats() {
+      const { data, error } = await sb.from("chats").select("id, title, created_at").order("created_at", { ascending: true });
+      if (error) return { data: null, error };
+      if (data && data.length > 0) return { data, error: null };
+
+      for (const item of DEFAULT_CHATS) {
+        await sb.from("chats").insert({ title: item.title, created_by: currentUser.id });
+      }
+      const res = await sb.from("chats").select("id, title, created_at").order("created_at", { ascending: true });
+      return { data: res.data || [], error: res.error };
+    }
+
+    async function loadChats() {
+      const list = document.getElementById("chats-list");
+      const { data, error } = await ensureDefaultChats();
+      if (error) {
+        list.innerHTML = `<div class="msg err">Ошибка загрузки чатов: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+
+      const descByTitle = Object.fromEntries(DEFAULT_CHATS.map((c) => [c.title, c.description]));
+      list.innerHTML = (data || []).map((c) => {
+        const activeClass = c.id === activeChatId ? "active" : "";
+        const desc = descByTitle[c.title] || "Рабочий чат";
+        return `
+          <div class="chat-item ${activeClass}" data-chat-id="${c.id}" data-chat-title="${escapeHtml(c.title)}">
+            <div>
+              <div class="chat-title">${escapeHtml(c.title)}</div>
+              <div class="chat-desc">${escapeHtml(desc)}</div>
+            </div>
+            <span class="badge">Открыть</span>
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".chat-item").forEach((el) => {
+        el.addEventListener("click", () => openChat(el.dataset.chatId, el.dataset.chatTitle));
+      });
+    }
+
+    async function openChat(chatId, title) {
+      activeChatId = chatId;
+      activeChatTitle = title || "Чат";
+      document.getElementById("chat-room").classList.remove("hidden");
+      document.getElementById("active-chat-title").textContent = activeChatTitle;
+      setMsg("chat-msg", "");
+
+      document.querySelectorAll("#chats-list .chat-item").forEach((el) => {
+        el.classList.toggle("active", el.dataset.chatId === chatId);
+      });
+
+      await loadProfilesMap();
+      await loadMessages();
+      subscribeMessages(chatId);
+      document.getElementById("chat-room").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function formatSenderLabel(senderId) {
+      const p = profilesMap[senderId];
+      if (!p) return "Сотрудник";
+      const name = p.full_name || p.email || "Сотрудник";
+      const extra = [p.job_title, departmentsMap[p.department_id] || p.department_id].filter(Boolean).join(" · ");
+      return extra ? `${name} (${extra})` : name;
+    }
+
+    async function loadMessages() {
+      if (!activeChatId) return;
+      const box = document.getElementById("messages-box");
+      const { data, error } = await sb
+        .from("messages")
+        .select("id, sender_id, body, media_url, media_type, created_at")
+        .eq("chat_id", activeChatId)
+        .order("created_at", { ascending: true })
+        .limit(150);
+
+      if (error) {
+        box.innerHTML = `<div class="msg err">Ошибка сообщений: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+
+      const missingIds = [...new Set((data || []).map((m) => m.sender_id).filter((id) => id && !profilesMap[id]))];
+      if (missingIds.length) await loadProfilesMap();
+
+      box.innerHTML = (data || []).map((m) => {
+        const mine = m.sender_id === currentUser?.id;
+        const prof = profilesMap[m.sender_id];
+        const baseName = prof?.full_name || prof?.email || "Сотрудник";
+        const senderTitle = mine ? `Вы · ${baseName}` : baseName;
+        const subInfo = !mine && (prof?.job_title || prof?.department_id)
+          ? [prof?.job_title, departmentsMap[prof?.department_id] || prof?.department_id].filter(Boolean).join(" · ")
+          : "";
+        const time = formatTime(m.created_at);
+
+        let media = "";
+        if (m.media_url && m.media_type === "image") {
+          media = `<img class="msg-media" src="${escapeHtml(m.media_url)}" alt="Фото" loading="lazy" />`;
+        } else if (m.media_url && m.media_type === "video") {
+          media = `<video class="msg-media" src="${escapeHtml(m.media_url)}" controls playsinline preload="metadata"></video>`;
+        }
+        return `
+          <div class="msg-bubble ${mine ? "mine" : ""}">
+            <div class="msg-header">
+              <div>
+                <span class="msg-sender">${escapeHtml(senderTitle)}</span>
+                ${subInfo ? `<span class="msg-sender-sub"> · ${escapeHtml(subInfo)}</span>` : ""}
+              </div>
+              <span class="msg-time">${escapeHtml(time)}</span>
+            </div>
+            ${m.body ? `<div>${escapeHtml(m.body)}</div>` : ""}
+            ${media}
+          </div>
+        `;
+      }).join("") || "<p class='muted'>Сообщений пока нет. Напишите первым.</p>";
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function subscribeMessages(chatId) {
+      if (messagesChannel) {
+        sb.removeChannel(messagesChannel);
+        messagesChannel = null;
+      }
+      messagesChannel = sb
+        .channel("chat-room-" + chatId)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "messages", filter: `chat_id=eq.${chatId}` },
+          () => loadMessages()
+        )
+        .subscribe();
+    }
+
+    async function uploadChatMedia(file) {
+      const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+      const path = `${currentUser.id}/${activeChatId}/${crypto.randomUUID()}.${ext}`;
+      const { error } = await sb.storage.from("chat-media").upload(path, file, {
+        cacheControl: "3600",
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = sb.storage.from("chat-media").getPublicUrl(path);
+      return {
+        url: data.publicUrl,
+        type: file.type.startsWith("video/") ? "video" : "image"
+      };
+    }
+
+    // --- Расписание работ ---
+    async function loadSchedule() {
+      await loadProfilesMap();
+      const list = document.getElementById("schedule-list");
+      const { data, error } = await sb
+        .from("schedule_items")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        list.innerHTML = `<div class="msg err">Ошибка расписания: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+      scheduleCache = data || [];
+      renderScheduleList();
+    }
+
+    function renderScheduleList() {
+      const filterDept = document.getElementById("schedule-filter-dept").value;
+      const list = document.getElementById("schedule-list");
+      const admin = isAdmin();
+
+      const items = scheduleCache.filter((item) => !filterDept || item.department_id === filterDept);
+      if (!items.length) {
+        list.innerHTML = "<p class='muted'>Работ в расписании пока нет.</p>";
+        return;
+      }
+
+      list.innerHTML = items.map((item) => {
+        const deptName = departmentsMap[item.department_id] || item.department_id || "Общее";
+        const workerName = item.worker_done_by ? (profilesMap[item.worker_done_by]?.full_name || "Сотрудник") : "";
+        const adminName = item.admin_confirmed_by ? (profilesMap[item.admin_confirmed_by]?.full_name || "Админ") : "";
+
+        let statusBadge = `<span class="badge wait">В работе</span>`;
+        if (item.admin_confirmed) {
+          statusBadge = `<span class="badge ok">Подтверждено</span>`;
+        } else if (item.worker_done) {
+          statusBadge = `<span class="badge">Ждёт проверки</span>`;
+        }
+
+        const workerInfo = item.worker_done
+          ? `Отметил: ${escapeHtml(workerName)} · ${formatDateTime(item.worker_done_at)}`
+          : "Ещё не отмечено работником";
+
+        const adminInfo = item.admin_confirmed
+          ? `Подтвердил: ${escapeHtml(adminName)} · ${formatDateTime(item.admin_confirmed_at)}`
+          : "";
+
+        return `
+          <div class="row-card" data-id="${item.id}">
+            <div class="schedule-top">
+              <div>
+                <strong>${escapeHtml(item.title)}</strong>
+                <div class="chat-desc">
+                  ${escapeHtml(deptName)}${item.shift_time ? ` · ${escapeHtml(item.shift_time)}` : ""}
+                </div>
+              </div>
+              ${statusBadge}
+            </div>
+            ${item.notes ? `<div style="margin-top:6px;font-size:14px;">${escapeHtml(item.notes)}</div>` : ""}
+
+            <label class="check-row">
+              <input type="checkbox" class="worker-check" data-id="${item.id}" ${item.worker_done ? "checked" : ""} />
+              <span>Выполнено (работник)</span>
+            </label>
+            <div class="chat-desc">${workerInfo}${adminInfo ? `<br/>${adminInfo}` : ""}</div>
+
+            ${admin ? `
+              <div class="actions-row">
+                <button type="button" class="small ${item.admin_confirmed ? "secondary" : "confirm"}" data-action="confirm" data-id="${item.id}">
+                  ${item.admin_confirmed ? "Снять подтверждение" : "Подтвердить выполнение"}
+                </button>
+                <button type="button" class="small secondary" data-action="edit" data-id="${item.id}">Редактировать</button>
+                <button type="button" class="small danger" data-action="delete" data-id="${item.id}">Удалить</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+
+      list.querySelectorAll(".worker-check").forEach((cb) => {
+        cb.addEventListener("change", async () => {
+          const id = cb.dataset.id;
+          const checked = cb.checked;
+          const { error } = await sb.from("schedule_items").update({
+            worker_done: checked,
+            worker_done_by: checked ? currentUser.id : null,
+            worker_done_at: checked ? new Date().toISOString() : null,
+            admin_confirmed: checked ? undefined : false,
+            admin_confirmed_by: checked ? undefined : null,
+            admin_confirmed_at: checked ? undefined : null
+          }).eq("id", id);
+          if (error) {
+            alert("Ошибка обновления: " + error.message);
+            await loadSchedule();
+          }
+        });
+      });
+
+      list.querySelectorAll("button[data-action]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          const action = btn.dataset.action;
+          const item = scheduleCache.find((x) => x.id === id);
+          if (!item) return;
+
+          if (action === "confirm") {
+            const nextVal = !item.admin_confirmed;
+            const { error } = await sb.from("schedule_items").update({
+              admin_confirmed: nextVal,
+              admin_confirmed_by: nextVal ? currentUser.id : null,
+              admin_confirmed_at: nextVal ? new Date().toISOString() : null,
+              worker_done: nextVal ? true : item.worker_done,
+              worker_done_by: nextVal ? (item.worker_done_by || currentUser.id) : item.worker_done_by,
+              worker_done_at: nextVal ? (item.worker_done_at || new Date().toISOString()) : item.worker_done_at
+            }).eq("id", id);
+            if (error) return alert("Ошибка подтверждения: " + error.message);
+            await loadSchedule();
+          }
+
+          if (action === "edit") {
+            document.getElementById("sched-edit-id").value = item.id;
+            document.getElementById("sched-title").value = item.title || "";
+            document.getElementById("sched-shift").value = item.shift_time || "";
+            document.getElementById("sched-dept").value = item.department_id || "";
+            document.getElementById("sched-notes").value = item.notes || "";
+            document.getElementById("schedule-form-title").textContent = "Редактировать работу";
+            document.getElementById("cancel-edit-schedule-btn").classList.remove("hidden");
+            document.getElementById("admin-schedule-panel").scrollIntoView({ behavior: "smooth" });
+          }
+
+          if (action === "delete") {
+            if (!confirm("Удалить работу из расписания?")) return;
+            const { error } = await sb.from("schedule_items").delete().eq("id", id);
+            if (error) return alert("Ошибка удаления: " + error.message);
+            await loadSchedule();
+          }
+        });
+      });
+    }
+
+    function resetScheduleForm() {
+      document.getElementById("sched-edit-id").value = "";
+      document.getElementById("sched-title").value = "";
+      document.getElementById("sched-shift").value = "";
+      document.getElementById("sched-notes").value = "";
+      document.getElementById("schedule-form-title").textContent = "Добавить работу в расписание";
+      document.getElementById("cancel-edit-schedule-btn").classList.add("hidden");
+    }
+
+    function subscribeSchedule() {
+      if (scheduleChannel) return;
+      scheduleChannel = sb
+        .channel("schedule-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "schedule_items" }, async () => {
+          if (document.getElementById("tasks").classList.contains("active")) {
+            await loadSchedule();
+          }
+        })
+        .subscribe();
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      const hash = window.location.hash || "";
+      if (hash.includes("type=invite") || hash.includes("type=recovery")) {
+        pendingPasswordSetup = true;
+      }
+
+      if (!initSupabase()) return;
+
+      document.querySelectorAll("#bottom-nav button").forEach((btn) => {
+        btn.addEventListener("click", () => showPage(btn.dataset.page));
+      });
+
+      document.getElementById("schedule-filter-dept").addEventListener("change", renderScheduleList);
+
+      document.getElementById("cancel-edit-schedule-btn").addEventListener("click", () => {
+        resetScheduleForm();
+        setMsg("schedule-msg", "");
+      });
+
+      document.getElementById("save-schedule-btn").addEventListener("click", async () => {
+        if (!isAdmin()) return setMsg("schedule-msg", "Только администратор может менять расписание.", "err");
+        const editId = document.getElementById("sched-edit-id").value;
+        const title = document.getElementById("sched-title").value.trim();
+        const shiftTime = document.getElementById("sched-shift").value.trim();
+        const departmentId = document.getElementById("sched-dept").value || null;
+        const notes = document.getElementById("sched-notes").value.trim();
+        if (!title) return setMsg("schedule-msg", "Введите наименование работы.", "err");
+
+        const payload = { title, shift_time: shiftTime, department_id: departmentId, notes };
+        let res;
+        if (editId) {
+          res = await sb.from("schedule_items").update(payload).eq("id", editId);
+        } else {
+          res = await sb.from("schedule_items").insert({ ...payload, created_by: currentUser.id });
+        }
+        if (res.error) return setMsg("schedule-msg", "Ошибка: " + res.error.message, "err");
+
+        resetScheduleForm();
+        setMsg("schedule-msg", editId ? "Работа обновлена." : "Работа добавлена в расписание.", "ok");
+        await loadSchedule();
+      });
+
+      document.getElementById("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setMsg("login-msg", "");
+        const btn = document.getElementById("login-btn");
+        btn.disabled = true;
+        btn.textContent = "Входим...";
+        try {
+          const email = document.getElementById("login-email").value.trim();
+          const password = document.getElementById("login-password").value;
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) return setMsg("login-msg", "Ошибка входа: " + error.message, "err");
+          currentUser = data.user;
+          await loadDepartments();
+          await loadProfileAndRoute();
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Войти";
+        }
+      });
+
+      document.getElementById("save-pass-btn").addEventListener("click", async () => {
+        const p1 = document.getElementById("new-password").value;
+        const p2 = document.getElementById("new-password-confirm").value;
+        if (p1.length < 6) return setMsg("set-pass-msg", "Минимум 6 символов.", "err");
+        if (p1 !== p2) return setMsg("set-pass-msg", "Пароли не совпадают.", "err");
+        const { error } = await sb.auth.updateUser({ password: p1 });
+        if (error) return setMsg("set-pass-msg", error.message, "err");
+        pendingPasswordSetup = false;
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        await loadDepartments();
+        await loadProfileAndRoute();
+      });
+
+      document.getElementById("save-onb-btn").addEventListener("click", async () => {
+        const fullName = document.getElementById("onb-name").value.trim();
+        const jobTitle = document.getElementById("onb-job").value.trim();
+        const departmentId = document.getElementById("onb-dept").value || null;
+        if (!fullName) return setMsg("onb-msg", "Укажите имя.", "err");
+        const { error } = await sb.from("profiles").upsert({
+          id: currentUser.id,
+          email: currentUser.email,
+          full_name: fullName,
+          job_title: jobTitle,
+          department_id: departmentId
+        });
+        if (error) return setMsg("onb-msg", "Ошибка сохранения: " + error.message, "err");
+        await loadProfileAndRoute();
+      });
+
+      document.getElementById("save-profile-btn").addEventListener("click", async () => {
+        const fullName = document.getElementById("edit-name").value.trim();
+        const jobTitle = document.getElementById("edit-job").value.trim();
+        const departmentId = document.getElementById("edit-dept").value || null;
+        const { error } = await sb.from("profiles").upsert({
+          id: currentUser.id,
+          email: currentUser.email,
+          full_name: fullName,
+          job_title: jobTitle,
+          department_id: departmentId
+        });
+        if (error) return setMsg("edit-msg", "Ошибка: " + error.message, "err");
+        setMsg("edit-msg", "Сохранено.", "ok");
+        await loadProfileAndRoute();
+      });
+
+      document.getElementById("create-chat-btn").addEventListener("click", async () => {
+        const title = document.getElementById("new-chat-title").value.trim();
+        if (!title) return setMsg("chat-create-msg", "Введите название чата.", "err");
+        const { data, error } = await sb
+          .from("chats")
+          .insert({ title, created_by: currentUser.id })
+          .select("id, title")
+          .single();
+        if (error) return setMsg("chat-create-msg", "Ошибка: " + error.message, "err");
+        await sb.from("chat_members").insert({ chat_id: data.id, user_id: currentUser.id });
+        document.getElementById("new-chat-title").value = "";
+        setMsg("chat-create-msg", "Чат создан.", "ok");
+        await loadChats();
+        await openChat(data.id, data.title);
+      });
+
+      document.getElementById("close-chat-btn").addEventListener("click", () => {
+        activeChatId = null;
+        if (messagesChannel) { sb.removeChannel(messagesChannel); messagesChannel = null; }
+        document.getElementById("chat-room").classList.add("hidden");
+        loadChats();
+      });
+
+      document.getElementById("send-msg-btn").addEventListener("click", async () => {
+        if (!activeChatId) return;
+        const btn = document.getElementById("send-msg-btn");
+        const body = document.getElementById("msg-input").value.trim();
+        const fileInput = document.getElementById("msg-file");
+        const file = fileInput.files?.[0];
+        if (!body && !file) return setMsg("chat-msg", "Введите текст или выберите фото/видео.", "err");
+
+        btn.disabled = true;
+        setMsg("chat-msg", "");
+        try {
+          let mediaUrl = null;
+          let mediaType = null;
+          if (file) {
+            const uploaded = await uploadChatMedia(file);
+            mediaUrl = uploaded.url;
+            mediaType = uploaded.type;
+          }
+          const { error } = await sb.from("messages").insert({
+            chat_id: activeChatId,
+            sender_id: currentUser.id,
+            body,
+            media_url: mediaUrl,
+            media_type: mediaType
+          });
+          if (error) throw error;
+          document.getElementById("msg-input").value = "";
+          fileInput.value = "";
+          await loadMessages();
+        } catch (err) {
+          setMsg("chat-msg", "Ошибка отправки: " + (err?.message || err), "err");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("post-btn").addEventListener("click", async () => {
+        const text = document.getElementById("post-text").value.trim();
+        if (!text) return;
+        const { error } = await sb.from("posts").insert({ content: text, author_id: currentUser.id });
+        if (error) return setMsg("post-msg", "Ошибка: " + error.message, "err");
+        document.getElementById("post-text").value = "";
+        setMsg("post-msg", "Опубликовано.", "ok");
+        await loadFeed();
+      });
+
+      const logout = async () => {
+        if (messagesChannel) { sb.removeChannel(messagesChannel); messagesChannel = null; }
+        if (scheduleChannel) { sb.removeChannel(scheduleChannel); scheduleChannel = null; }
+        await sb.auth.signOut();
+        currentUser = null;
+        currentProfile = null;
+        showScreen("auth-screen");
+      };
+      document.getElementById("logout-btn").addEventListener("click", logout);
+      document.getElementById("onb-logout-btn").addEventListener("click", logout);
+
+      sb.auth.onAuthStateChange(async (event, session) => {
+        currentUser = session?.user || null;
+        if (event === "PASSWORD_RECOVERY" || event === "INVITE_ACCEPTED") pendingPasswordSetup = true;
+        if (!currentUser) return showScreen(pendingPasswordSetup ? "set-password-screen" : "auth-screen");
+        await loadDepartments();
+        await loadProfileAndRoute();
+      });
+
+      const { data: { session } } = await sb.auth.getSession();
+      currentUser = session?.user || null;
+      if (currentUser) {
+        await loadDepartments();
+        await loadProfileAndRoute();
+      } else {
+        showScreen(pendingPasswordSetup ? "set-password-screen" : "auth-screen");
+      }
     });
-  }
-}
-
-async function loadProfileAndRoute() {
-  const { data, error } = await sb
-    .from('profiles')
-    .select('*')
-    .eq('id', currentUser.id)
-    .single();
-
-  if (error || !data) {
-    currentProfile = { full_name: '', job_title: '', department_id: '', role: 'employee' };
-  } else {
-    currentProfile = data;
-  }
-
-  const badge = document.getElementById('role-badge');
-  badge.textContent = currentProfile.role || 'employee';
-  badge.classList.remove('hidden');
-
-  const isIncomplete =
-    !currentProfile.full_name ||
-    currentProfile.full_name.trim() === '' ||
-    currentProfile.full_name === 'Новый сотрудник' ||
-    !currentProfile.job_title ||
-    currentProfile.job_title.trim() === '';
-
-  if (isIncomplete) {
-    document.getElementById('onb-name').value =
-      (currentProfile.full_name && currentProfile.full_name !== 'Новый сотрудник') ? currentProfile.full_name : '';
-    document.getElementById('onb-job').value = currentProfile.job_title || '';
-    document.getElementById('onb-dept').value = currentProfile.department_id || '';
-    setViewState('onboarding');
-    return;
-  }
-
-  renderProfileViews();
-  setViewState('app');
-}
-
-function renderProfileViews() {
-  const deptName = departmentsMap[currentProfile.department_id] || 'не указано';
-  document.getElementById('home-greeting').textContent =
-    `${currentProfile.full_name} · ${currentProfile.job_title || 'Сотрудник'}`;
-
-  document.getElementById('prof-view-name').textContent = currentProfile.full_name;
-  document.getElementById('prof-view-role').textContent = `Роль: ${currentProfile.role || 'employee'}`;
-  document.getElementById('prof-view-job').textContent = `Должность: ${currentProfile.job_title || 'не указана'}`;
-  document.getElementById('prof-view-dept').textContent = `Подразделение: ${deptName}`;
-
-  document.getElementById('edit-name').value = currentProfile.full_name || '';
-  document.getElementById('edit-job').value = currentProfile.job_title || '';
-  document.getElementById('edit-dept').value = currentProfile.department_id || '';
-}
-
-async function saveProfile(mode) {
-  const isOnb = mode === 'onb';
-  const full_name = document.getElementById(isOnb ? 'onb-name' : 'edit-name').value.trim();
-  const job_title = document.getElementById(isOnb ? 'onb-job' : 'edit-job').value.trim();
-  const department_id = document.getElementById(isOnb ? 'onb-dept' : 'edit-dept').value || null;
-  const msgEl = document.getElementById(isOnb ? 'onb-msg' : 'edit-msg');
-
-  msgEl.className = 'msg-err';
-  msgEl.textContent = '';
-
-  if (!full_name || !job_title) {
-    msgEl.textContent = 'Укажите имя и должность.';
-    return;
-  }
-
-  const { error } = await sb
-    .from('profiles')
-    .update({ full_name, job_title, department_id })
-    .eq('id', currentUser.id);
-
-  if (error) {
-    msgEl.textContent = 'Ошибка сохранения: ' + error.message;
-    return;
-  }
-
-  currentProfile = { ...currentProfile, full_name, job_title, department_id };
-  renderProfileViews();
-
-  if (isOnb) {
-    setViewState('app');
-    showPage('home');
-  } else {
-    msgEl.className = 'msg-ok';
-    msgEl.textContent = 'Профиль сохранён.';
-  }
-}
-
-async function loadEmployees() {
-  const box = document.getElementById('employees-list');
-  const { data, error } = await sb
-    .from('profiles')
-    .select('full_name, job_title, department_id, role')
-    .order('full_name');
-
-  if (error) {
-    box.innerHTML = `<p class="msg-err">Не удалось загрузить сотрудников: ${error.message}</p>`;
-    return;
-  }
-  if (!data || data.length === 0) {
-    box.innerHTML = '<p class="muted">Список сотрудников пока пуст.</p>';
-    return;
-  }
-
-  box.innerHTML = data.map(p => {
-    const dept = departmentsMap[p.department_id] || 'Подразделение не указано';
-    return `
-      <div class="item">
-        <b>${p.full_name || 'Без имени'}</b>
-        <p class="muted">${p.job_title || 'Должность не указана'} · ${dept}</p>
-      </div>
-    `;
-  }).join('');
-}
-
-async function signOut() {
-  if (sb) await sb.auth.signOut();
-  currentUser = null;
-  currentProfile = null;
-  pendingPasswordSetup = false;
-  document.getElementById('role-badge').classList.add('hidden');
-  setViewState('auth');
-}
-
-init().catch((err) => {
-  showFatalError('Ошибка запуска: ' + (err?.message || String(err)));
-});
-</script>
-
+  </script>
 </body>
 </html>

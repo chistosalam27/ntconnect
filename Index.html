@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101c2b">
+<title>NEFT CONNECT</title>
+
+<style>
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:#101c2b;
+  color:#fff;
+  font-family:Arial,sans-serif;
+}
+
+header {
+  padding:22px 18px;
+  background:#17283c;
+  border-bottom:1px solid #293d52;
+}
+
+.logo {
+  font-size:23px;
+  font-weight:bold;
+  color:#64b5ff;
+}
+
+.sub {
+  color:#91a5ba;
+  font-size:12px;
+  margin-top:5px;
+}
+
+main {
+  padding:18px;
+  padding-bottom:95px;
+  max-width:600px;
+  margin:auto;
+}
+
+h2 { font-size:21px; }
+
+.card {
+  background:#1b2d42;
+  border-radius:14px;
+  padding:16px;
+  margin:12px 0;
+  border:1px solid #2b4056;
+}
+
+.muted { color:#9db0c4; font-size:13px; }
+
+.item {
+  padding:15px 0;
+  border-bottom:1px solid #30445a;
+}
+
+.item:last-child { border:0; }
+
+.tag {
+  color:#6db9ff;
+  font-size:12px;
+}
+
+button {
+  background:#2584e8;
+  color:white;
+  border:0;
+  padding:12px 16px;
+  border-radius:10px;
+  font-size:14px;
+  cursor:pointer;
+}
+
+input {
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  background:#101c2b;
+  border:1px solid #40536a;
+  border-radius:9px;
+  color:white;
+}
+
+nav {
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  background:#17283c;
+  display:flex;
+  justify-content:space-around;
+  padding:12px 2px;
+  border-top:1px solid #34495e;
+}
+
+nav button {
+  background:transparent;
+  padding:7px 3px;
+  color:#aabbd0;
+  font-size:11px;
+}
+
+nav button.active { color:#62b4ff; }
+
+.page { display:none; }
+.page.active { display:block; }
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">NEFT CONNECT</div>
+  <div class="sub">Корпоративная рабочая платформа</div>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+  <h2>Главная</h2>
+  <p class="muted">Добро пожаловать в рабочую систему</p>
+
+  <div class="card">
+    <div class="tag">РАБОЧАЯ ИНФОРМАЦИЯ</div>
+    <h3>Добро пожаловать!</h3>
+    <p class="muted">Здесь будут отображаться новости предприятия и важные объявления.</p>
+  </div>
+
+  <h3>Разделы</h3>
+
+  <div class="card" onclick="showPage('chats')">
+    💬 Чаты
+    <p class="muted">Общение с сотрудниками</p>
+  </div>
+
+  <div class="card" onclick="showPage('tasks')">
+    📋 Мои задачи
+    <p class="muted">Рабочие поручения</p>
+  </div>
+
+  <div class="card" onclick="showPage('shifts')">
+    📅 График смен
+    <p class="muted">Расписание работы</p>
+  </div>
+
+  <div class="card" onclick="showPage('news')">
+    📢 Объявления
+    <p class="muted">Новости предприятия</p>
+  </div>
+</section>
+
+<section id="chats" class="page">
+  <h2>Рабочие чаты</h2>
+  <div class="card">
+    <div class="item">
+      <b>Общий чат предприятия</b>
+      <p class="muted">Общие сообщения сотрудников</p>
+    </div>
+    <div class="item">
+      <b>Нефтепромысел</b>
+      <p class="muted">Рабочая группа участка</p>
+    </div>
+    <div class="item">
+      <b>Руководство</b>
+      <p class="muted">Организационные вопросы</p>
+    </div>
+  </div>
+  <p class="muted">Пока это демонстрационные чаты. Позже подключим реальные сообщения.</p>
+</section>
+
+<section id="tasks" class="page">
+  <h2>Мои задачи</h2>
+  <div class="card">
+    <div class="item">
+      <b>Проверить рабочее оборудование</b>
+      <p class="muted">Демонстрационная задача</p>
+      <label><input type="checkbox"> Выполнено</label>
+    </div>
+    <div class="item">
+      <b>Подготовить отчёт по смене</b>
+      <p class="muted">Демонстрационная задача</p>
+      <label><input type="checkbox"> Выполнено</label>
+    </div>
+  </div>
+</section>
+
+<section id="shifts" class="page">
+  <h2>График смен</h2>
+  <div class="card">
+    <h3>Моё расписание</h3>
+    <p class="muted">Понедельник — дневная смена</p>
+    <p class="muted">Вторник — дневная смена</p>
+    <p class="muted">Среда — выходной</p>
+    <p class="muted">Четверг — ночная смена</p>
+    <p class="muted">Пятница — ночная смена</p>
+  </div>
+  <p class="muted">Расписание пока примерное. Позже оно будет загружаться из системы предприятия.</p>
+</section>
+
+<section id="news" class="page">
+  <h2>Объявления</h2>
+  <div class="card">
+    <span class="tag">НОВОСТИ ПРЕДПРИЯТИЯ</span>
+    <h3>Добро пожаловать в NEFT CONNECT</h3>
+    <p class="muted">Здесь будут публиковаться официальные объявления и новости предприятия.</p>
+  </div>
+</section>
+
+<section id="employees" class="page">
+  <h2>Сотрудники</h2>
+  <div class="card">
+    <p>👷 Список сотрудников</p>
+    <p class="muted">После подключения базы данных здесь появятся реальные сотрудники и подразделения.</p>
+  </div>
+</section>
+
+<section id="profile" class="page">
+  <h2>Мой профиль</h2>
+  <div class="card">
+    <p>👤 Сотрудник</p>
+    <p class="muted">Профиль пока демонстрационный</p>
+    <p class="muted">Предприятие: не указано</p>
+    <p class="muted">Подразделение: не указано</p>
+  </div>
+</section>
+
+</main>
+
+<nav>
+  <button class="active" onclick="showPage('home',this)">🏠<br>Главная</button>
+  <button onclick="showPage('chats',this)">💬<br>Чаты</button>
+  <button onclick="showPage('employees',this)">👥<br>Люди</button>
+  <button onclick="showPage('tasks',this)">📋<br>Задачи</button>
+  <button onclick="showPage('profile',this)">👤<br>Профиль</button>
+</nav>
+
+<script>
+function showPage(id,btn) {
+  document.querySelectorAll('.page').forEach(p=>{
+    p.classList.remove('active');
+  });
+
+  document.getElementById(id).classList.add('active');
+
+  document.querySelectorAll('nav button').forEach(b=>{
+    b.classList.remove('active');
+  });
+
+  if(btn) {
+    btn.classList.add('active');
+  } else {
+    document.querySelectorAll('nav button').forEach(b=>{
+      if(b.getAttribute('onclick').includes(id)) {
+        b.classList.add('active');
+      }
+    });
+  }
+
+  window.scrollTo(0,0);
+}
+</script>
+
+</body>
+</html>

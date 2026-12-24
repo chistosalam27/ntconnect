@@ -740,4 +740,154 @@ async function loadDepartments() {
     console.warn('Departments error:', error.message);
   }
   departmentsMap = {};
-  const selects = [document.getElementById('onb-dept
+  const selects = [document.getElementById('onb-dept'), document.getElementById('edit-dept')];
+
+  selects.forEach(sel => {
+    sel.innerHTML = '<option value="">Выберите подразделение...</option>';
+  });
+
+  if (data) {
+    data.forEach(d => {
+      departmentsMap[d.id] = d.name;
+      selects.forEach(sel => {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = d.name;
+        sel.appendChild(opt);
+      });
+    });
+  }
+}
+
+async function loadProfileAndRoute() {
+  const { data, error } = await sb
+    .from('profiles')
+    .select('*')
+    .eq('id', currentUser.id)
+    .single();
+
+  if (error || !data) {
+    currentProfile = { full_name: '', job_title: '', department_id: '', role: 'employee' };
+  } else {
+    currentProfile = data;
+  }
+
+  const badge = document.getElementById('role-badge');
+  badge.textContent = currentProfile.role || 'employee';
+  badge.classList.remove('hidden');
+
+  const isIncomplete =
+    !currentProfile.full_name ||
+    currentProfile.full_name.trim() === '' ||
+    currentProfile.full_name === 'Новый сотрудник' ||
+    !currentProfile.job_title ||
+    currentProfile.job_title.trim() === '';
+
+  if (isIncomplete) {
+    document.getElementById('onb-name').value =
+      (currentProfile.full_name && currentProfile.full_name !== 'Новый сотрудник') ? currentProfile.full_name : '';
+    document.getElementById('onb-job').value = currentProfile.job_title || '';
+    document.getElementById('onb-dept').value = currentProfile.department_id || '';
+    setViewState('onboarding');
+    return;
+  }
+
+  renderProfileViews();
+  setViewState('app');
+}
+
+function renderProfileViews() {
+  const deptName = departmentsMap[currentProfile.department_id] || 'не указано';
+  document.getElementById('home-greeting').textContent =
+    `${currentProfile.full_name} · ${currentProfile.job_title || 'Сотрудник'}`;
+
+  document.getElementById('prof-view-name').textContent = currentProfile.full_name;
+  document.getElementById('prof-view-role').textContent = `Роль: ${currentProfile.role || 'employee'}`;
+  document.getElementById('prof-view-job').textContent = `Должность: ${currentProfile.job_title || 'не указана'}`;
+  document.getElementById('prof-view-dept').textContent = `Подразделение: ${deptName}`;
+
+  document.getElementById('edit-name').value = currentProfile.full_name || '';
+  document.getElementById('edit-job').value = currentProfile.job_title || '';
+  document.getElementById('edit-dept').value = currentProfile.department_id || '';
+}
+
+async function saveProfile(mode) {
+  const isOnb = mode === 'onb';
+  const full_name = document.getElementById(isOnb ? 'onb-name' : 'edit-name').value.trim();
+  const job_title = document.getElementById(isOnb ? 'onb-job' : 'edit-job').value.trim();
+  const department_id = document.getElementById(isOnb ? 'onb-dept' : 'edit-dept').value || null;
+  const msgEl = document.getElementById(isOnb ? 'onb-msg' : 'edit-msg');
+
+  msgEl.className = 'msg-err';
+  msgEl.textContent = '';
+
+  if (!full_name || !job_title) {
+    msgEl.textContent = 'Укажите имя и должность.';
+    return;
+  }
+
+  const { error } = await sb
+    .from('profiles')
+    .update({ full_name, job_title, department_id })
+    .eq('id', currentUser.id);
+
+  if (error) {
+    msgEl.textContent = 'Ошибка сохранения: ' + error.message;
+    return;
+  }
+
+  currentProfile = { ...currentProfile, full_name, job_title, department_id };
+  renderProfileViews();
+
+  if (isOnb) {
+    setViewState('app');
+    showPage('home');
+  } else {
+    msgEl.className = 'msg-ok';
+    msgEl.textContent = 'Профиль сохранён.';
+  }
+}
+
+async function loadEmployees() {
+  const box = document.getElementById('employees-list');
+  const { data, error } = await sb
+    .from('profiles')
+    .select('full_name, job_title, department_id, role')
+    .order('full_name');
+
+  if (error) {
+    box.innerHTML = `<p class="msg-err">Не удалось загрузить сотрудников: ${error.message}</p>`;
+    return;
+  }
+  if (!data || data.length === 0) {
+    box.innerHTML = '<p class="muted">Список сотрудников пока пуст.</p>';
+    return;
+  }
+
+  box.innerHTML = data.map(p => {
+    const dept = departmentsMap[p.department_id] || 'Подразделение не указано';
+    return `
+      <div class="item">
+        <b>${p.full_name || 'Без имени'}</b>
+        <p class="muted">${p.job_title || 'Должность не указана'} · ${dept}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+async function signOut() {
+  if (sb) await sb.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  pendingPasswordSetup = false;
+  document.getElementById('role-badge').classList.add('hidden');
+  setViewState('auth');
+}
+
+init().catch((err) => {
+  showFatalError('Ошибка запуска: ' + (err?.message || String(err)));
+});
+</script>
+
+</body>
+</html>
